@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>REI DO APK - O Caçador de Ofertas</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            background-color: #0f172a;
+        }
+
+        /* --- CENÁRIO ANIMADO --- */
+        .area-animada {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+        }
+
+        .rei-avatar {
+            position: absolute;
+            width: 80px; height: 80px;
+            font-size: 50px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2;
+            filter: drop-shadow(0 0 15px rgba(234, 179, 8, 0.8));
+            animation: movimentoRei 20s infinite linear;
+        }
+
+        @keyframes movimentoRei {
+            0% { top: 10%; left: -10%; transform: rotate(10deg); }
+            25% { top: 40%; left: 30%; transform: rotate(-10deg); }
+            50% { top: 70%; left: 80%; transform: rotate(10deg); }
+            75% { top: 20%; left: 50%; transform: rotate(-10deg); }
+            100% { top: 10%; left: 110%; transform: rotate(10deg); }
+        }
+
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1); }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="antialiased pb-10">
+
+    <div class="area-animada">
+        <div class="rei-avatar">👑</div>
+    </div>
+
+    <header class="sticky top-0 z-50 glass px-4 py-4 text-center">
+        <h1 class="text-xl font-bold text-white flex items-center justify-center gap-2">
+            <span class="text-yellow-500">👑</span> REI DO APK
+        </h1>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 mt-6 relative z-10">
+        
+        <div id="step-1" class="bg-slate-900/80 rounded-3xl p-6 shadow-2xl border border-slate-700 backdrop-blur-md">
+            <div class="flex justify-center mb-4">
+                <span class="bg-yellow-500 text-black p-4 rounded-2xl shadow-[0_0_20px_rgba(234,179,8,0.5)]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </span>
+            </div>
+            <h2 class="text-xl font-bold mb-2 text-center text-white">O Rei capturou descontos!</h2>
+            <p class="text-sm text-slate-400 mb-8 text-center px-4">Insira o número e acesse o catálogo completo.</p>
+            
+            <div class="space-y-4">
+                <input type="tel" id="phone" placeholder="(00) 00000-0000" 
+                       class="w-full p-4 bg-slate-800 border border-slate-600 rounded-2xl text-lg text-center text-white focus:ring-4 focus:ring-yellow-500/20 focus:outline-none transition-all font-semibold"
+                       oninput="formatPhone(this)">
+                
+                <button onclick="identifyOperator()" 
+                        class="w-full bg-yellow-500 text-black font-black py-4 rounded-2xl hover:bg-yellow-400 transition-all shadow-lg active:scale-95 uppercase text-sm tracking-widest">
+                    Ver Catálogo do Rei
+                </button>
+            </div>
+        </div>
+
+        <div id="step-2" class="hidden fade-in space-y-6">
+            
+            <div class="space-y-3">
+                <div id="operator-badge" class="flex items-center justify-between p-5 rounded-3xl text-white font-bold shadow-xl border border-white/10">
+                    <div class="text-left">
+                        <p class="text-[10px] opacity-70 font-normal uppercase">Recargas de Celular</p>
+                        <span id="operator-name" class="text-xl uppercase italic">OPERADORA</span>
+                    </div>
+                    <button onclick="resetApp()" class="bg-white/10 px-3 py-2 rounded-xl text-[10px] border border-white/20">TROCAR</button>
+                </div>
+                <div class="bg-slate-900/90 rounded-3xl overflow-hidden shadow-2xl border border-slate-700 divide-y divide-slate-800" id="price-list"></div>
+            </div>
+
+            <div class="space-y-3">
+                <div class="bg-gradient-to-r from-yellow-600 to-yellow-400 p-5 rounded-3xl text-black shadow-xl">
+                    <p class="text-[10px] font-bold uppercase opacity-80">Entretenimento</p>
+                    <h3 class="text-xl font-black italic uppercase">Streaming & TV</h3>
+                </div>
+                <div class="bg-slate-900/90 rounded-3xl overflow-hidden shadow-2xl border border-slate-700 divide-y divide-slate-800" id="streaming-list"></div>
+            </div>
+            
+            <p class="text-center text-[10px] text-slate-500 px-6 font-bold uppercase tracking-widest">⚡ Entrega imediata após o PIX</p>
+        </div>
+
+    </main>
+
+    <script>
+        const recargas = {
+            claro: { name: "Claro ✅", color: "bg-red-600", prices: [[20, 11], [25, 12], [30, 13], [35, 15], [40, 17], [50, 20], [60, 23], [70, 26], [90, 33], [100, 36], [120, 41], [150, 48]] },
+            tim: { name: "Tim ✅", color: "bg-blue-700", prices: [[15, 7], [20, 9], [30, 12], [40, 16], [50, 17], [60, 25], [100, 35]] },
+            vivo: { name: "Vivo ✅", color: "bg-purple-700", prices: [[15, 11], [20, 12], [25, 13], [30, 15]] }
+        };
+
+        const streaming = [
+            { icon: "🍿", service: "Netflix", price: "1,50", time: "Mensal" },
+            { icon: "📺", service: "YouTube Premium", price: "1,50", time: "Mensal" },
+            { icon: "📺", service: "Globoplay", price: "3,00", time: "Mensal" },
+            { icon: "🐉", service: "HBO Max", price: "3,00", time: "Mensal" },
+            { icon: "🏔️", service: "Paramount+", price: "3,00", time: "30 Dias" },
+            { icon: "🎬", service: "Prime Video", price: "3,00", time: "7 Dias" },
+            { icon: "🍎", service: "Apple TV", price: "1,50", time: "7 Dias" },
+            { icon: "⚡", service: "Unitv", price: "1,00", time: "8 Dias" },
+            { icon: "🎬", service: "Youcine", price: "1,00", time: "8 Dias" }
+        ];
+
+        function formatPhone(el) {
+            let v = el.value.replace(/\D/g, "");
+            v = v.replace(/^(\d{2})(\d)/g, "($1) $2");
+            v = v.replace(/(\d)(\d{4})$/, "$1-$2");
+            el.value = v;
+        }
+
+        function identifyOperator() {
+            const phone = document.getElementById('phone').value.replace(/\D/g, "");
+            if (phone.length < 10) { alert("⚠️ Digite o número completo!"); return; }
+            const digit = phone.charAt(2); 
+            let operator = 'claro';
+            if (digit == '9' || digit == '8') operator = 'vivo';
+            else if (digit == '7' || digit == '6') operator = 'tim';
+            showOffers(operator, phone);
+        }
+
+        function showOffers(opKey, phone) {
+            const op = recargas[opKey];
+            const listRec = document.getElementById('price-list');
+            const listStr = document.getElementById('streaming-list');
+            const badge = document.getElementById('operator-badge');
+            
+            // Render Recargas
+            listRec.innerHTML = "";
+            badge.className = `flex items-center justify-between p-6 rounded-3xl text-white font-bold shadow-xl transition-all duration-500 ${op.color}`;
+            document.getElementById('operator-name').innerText = op.name;
+
+            op.prices.forEach(([rec, pag]) => {
+                listRec.innerHTML += `
+                    <div class="flex justify-between p-5 items-center hover:bg-white/5 transition-colors">
+                        <div class="text-left">
+                            <p class="text-[10px] text-slate-500 line-through">R$ ${rec},00</p>
+                            <p class="font-black text-white text-lg">RECARGA ${rec}</p>
+                        </div>
+                        <button onclick="order('RECARGA ${op.name}', '${rec}', '${pag}', '${phone}')" 
+                                class="bg-white text-black px-4 py-3 rounded-2xl font-black text-xs shadow-lg active:scale-95 uppercase">
+                            Pagar R$ ${pag}
+                        </button>
+                    </div>`;
+            });
+
+            // Render Streaming
+            listStr.innerHTML = "";
+            streaming.forEach(item => {
+                listStr.innerHTML += `
+                    <div class="flex justify-between p-5 items-center hover:bg-white/5 transition-colors">
+                        <div class="text-left">
+                            <p class="text-[10px] text-yellow-500 font-bold uppercase">${item.time}</p>
+                            <p class="font-black text-white text-lg">${item.icon} ${item.service}</p>
+                        </div>
+                        <button onclick="order('STREAMING', '${item.service}', '${item.price}', '${phone}')" 
+                                class="bg-yellow-500 text-black px-4 py-3 rounded-2xl font-black text-xs shadow-lg active:scale-95 uppercase">
+                            Pagar R$ ${item.price}
+                        </button>
+                    </div>`;
+            });
+
+            document.getElementById('step-1').classList.add('hidden');
+            document.getElementById('step-2').classList.remove('hidden');
+        }
+
+        function resetApp() {
+            document.getElementById('step-1').classList.remove('hidden');
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('phone').value = "";
+        }
+
+        function order(tipo, servico, valor, num) {
+            const meuZap = "19999392061"; // <--- SEU NÚMERO AQUI
+            const msg = `👑 *REI DO APK*\n\n` +
+                        `✅ *NOVO PEDIDO RESGATADO*\n` +
+                        `📱 *Número:* ${num}\n` +
+                        `📦 *Tipo:* ${tipo}\n` +
+                        `🛒 *Item:* ${servico}\n` +
+                        `💵 *Valor:* R$ ${valor}\n\n` +
+                        `🚀 _Aguardando PIX para liberar o acesso!_`;
+            window.open(`https://wa.me/${meuZap}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+    </script>
+</body>
+</html>
